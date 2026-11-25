@@ -1,0 +1,4 @@
+# Add this section to the existing supabase/config.toml; do not replace its other settings.
+# Public, no-login, non-sensitive counters only. Apply rate limiting before public exposure.
+[functions.romanceiq-milestone]
+verify_jwt = false

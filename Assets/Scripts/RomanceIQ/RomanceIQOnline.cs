@@ -155,6 +155,7 @@ namespace RomanceIQ
 
         IEnumerator VNLoadOnlineStory()
         {
+            VNDiagnosticForegroundStart();
             if (vnRequestBusy || vnRun == null || vnRun.path.Count < 4) yield break;
             string runId = vnRun.runId;
             string nodeId = vnRun.nodeId;
@@ -177,6 +178,7 @@ namespace RomanceIQ
             };
             vnTransition = false;
             ShowVNNode();
+            VNDiagnosticForegroundDone();
             // Distinct from request success: an actual live scene has been rendered.
             RomanceIQAnalytics.SceneFlow(path.Length + 1, "scene_displayed", vnLastTraceId,
                 vnLastRequestElapsedMs, 200);

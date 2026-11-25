@@ -1,0 +1,55 @@
+{
+  "story_id": "the-last-first-night",
+  "story_version": "canonical-v2",
+  "gate_id": "D1",
+  "anchor": "But she wanted to find out.",
+  "chapter": 3,
+  "instruction": "Shuffle only presentation order. Track semantic IDs; use one receipt per real choice, never a prefetch.",
+  "choices": [
+    {
+      "id": "canon_help_with_boundaries",
+      "text": "Help Noah with the campaign, on clearly defined terms.",
+      "source": "authored",
+      "effects": {
+        "noah_attraction": 1,
+        "noah_trust": 1,
+        "maya_independence": 1
+      },
+      "direction": "Maya volunteers for bounded campaign help and works alongside Noah; use canonical Chapter 4."
+    },
+    {
+      "id": "career_protect_time",
+      "text": "Protect time to rebuild her own design career, offering only limited help.",
+      "source": "generated",
+      "effects": {
+        "maya_independence": 3,
+        "noah_attraction": -1
+      },
+      "direction": "Maya sets specific protected work hours and develops a freelance portfolio; does not lead the campaign, but maintains a respectful friendship with Noah."
+    },
+    {
+      "id": "claire_work_together",
+      "text": "Offer to work with Claire and get to know her independently of Noah.",
+      "source": "generated",
+      "effects": {
+        "claire_friendship": 3,
+        "noah_attraction": -1,
+        "maya_independence": 1
+      },
+      "direction": "Maya and Claire design the banner or patron-story project together, with mutual respect and their own independent conversation; Claire remains Noah’s girlfriend."
+    }
+  ],
+  "common_facts": [
+    "Maya lost her Atlanta design job and is staying with her parents in Asheville.",
+    "Maya is still in a relationship with Daniel in Atlanta.",
+    "Noah is dating Claire; Claire has a brother receiving treatment in Durham.",
+    "The Marquee faces serious financial and maintenance challenges.",
+    "Do not reveal the missing $4,000, Eli’s film financing, upcoming blackout or future breakups."
+  ],
+  "next_gate": {
+    "id": "D2",
+    "at": "end of Chapter 5",
+    "canonical_choice_id": "canon_cautious_eli_collaboration",
+    "intent": "Explore Eli’s documentary only after asking about editorial control and financial arrangements."
+  }
+}

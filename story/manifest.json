@@ -1,0 +1,61 @@
+{
+  "story_version": "lfn-rewrite-2026-11-25-v1",
+  "node_count": 7,
+  "choice_ids": [
+    "canon_help_with_boundaries",
+    "career_protect_time",
+    "claire_work_together"
+  ],
+  "milestone_count": 8,
+  "nodes": [
+    {
+      "path_key": "opening",
+      "chapter": 0,
+      "route": null,
+      "source": "canonical",
+      "sha256": "c99df039b2b9a84a3c27862f10e604abdb645f3dd2853ddcbb5245bffa894705"
+    },
+    {
+      "path_key": "D1/canon_help_with_boundaries/chapter-4",
+      "chapter": 4,
+      "route": "canon_help_with_boundaries",
+      "source": "canonical",
+      "sha256": "2fb56189ac331e42739dfce3399b9539a3e8c1f9964442014f9b112de8d61b28"
+    },
+    {
+      "path_key": "D1/canon_help_with_boundaries/chapter-5",
+      "chapter": 5,
+      "route": "canon_help_with_boundaries",
+      "source": "canonical",
+      "sha256": "d5958098d3ead6f8a7f3ec0e0a8e85bdd21e2b5ffbe0d4b09e4e4389d8bdb782"
+    },
+    {
+      "path_key": "D1/career_protect_time/chapter-4",
+      "chapter": 4,
+      "route": "career_protect_time",
+      "source": "gpt6_authored",
+      "sha256": "9aee3d3583dfcaca34f1e7e5135a7c3e4b47d0fe33b2afb6797f4b029519eaa3"
+    },
+    {
+      "path_key": "D1/career_protect_time/chapter-5",
+      "chapter": 5,
+      "route": "career_protect_time",
+      "source": "gpt6_authored",
+      "sha256": "03025fb98bc9e3ed771d34f2b0dd3fb823ab09119aa8964d53ccff1ee01dd3b3"
+    },
+    {
+      "path_key": "D1/claire_work_together/chapter-4",
+      "chapter": 4,
+      "route": "claire_work_together",
+      "source": "gpt6_authored",
+      "sha256": "e8d8e702c0f8e20dca8ea06694004f0576be8f21d677d59c8ccced8cc02113fc"
+    },
+    {
+      "path_key": "D1/claire_work_together/chapter-5",
+      "chapter": 5,
+      "route": "claire_work_together",
+      "source": "gpt6_authored",
+      "sha256": "fc5971c2ead65986472fd4d406e326fd6f06bc9e1dddeebd2370036470037dbc"
+    }
+  ]
+}

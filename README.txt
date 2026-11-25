@@ -1,54 +1,73 @@
-# RomanceIQ Unity SceneFlow compile fix
+RomanceIQ transition timing diagnostics (second experiment)
+============================================================
+PURPOSE
+See whether stages 13, 17 and 21 are slow because generation was unfinished,
+versus delays between receiving a prefetched scene and showing it.
 
-Problem: CS0117 in Assets/Scripts/RomanceIQ/RomanceIQOnline.cs
+IMPORTANT: This is an ADD-ON to the earlier pre-generation test; it does not
+remove or redo that patch. No Supabase database, API, analytics schema or
+story-generation changes are made.
 
-Cause: A Phase A / missing-parent `RomanceIQOnline.cs` calls
-`RomanceIQAnalytics.SceneFlow(int stage, string phase, string traceId, int durationMs, int httpStatus)`,
-but the older `RomanceIQAnalytics.cs` source does not provide the method.
+INSTALL
+1. Commit or back up the current working Unity project.
+2. Replace (overwrite) the OLD file:
+     Assets/Scripts/RomanceIQ/RomanceIQPrefetch.cs
+   with the NEW version from this archive.
+3. Copy apply_diagnostics.py to your Unity project root, then run:
+     python apply_diagnostics.py
+   (On Windows, `py apply_diagnostics.py` is also common.)
+   The script checks both insertion points and saves a backup before editing.
+4. Alternatively, make TWO manual insertions in
+   Assets/Scripts/RomanceIQ/RomanceIQOnline.cs:
+     a) Add VNDiagnosticForegroundStart(); as the FIRST statement inside
+        IEnumerator VNLoadOnlineStory() { ... }
+     b) Add VNDiagnosticForegroundDone(); immediately AFTER ShowVNNode();
+        and BEFORE the existing VNStartPrefetch(nodeId, path, received.choices);
+   Do NOT add new VNStartPrefetch() calls or modify other online loading logic.
+5. Build WebGL and deploy to itch.io. Open browser Developer Tools > Console,
+   enable Info messages, and filter for: [RomanceIQ Perf]
+   The new Unity Inspector switch vnLogPrefetchDiagnostics should be enabled.
 
-## Install
-1. Back up your CURRENT `Assets/Scripts/RomanceIQ/RomanceIQAnalytics.cs`.
-2. If your analytics class is still the original version, copy only
-   `Assets/Scripts/RomanceIQ/RomanceIQAnalytics.cs` from this ZIP into the matching
-   location in your Unity project, replacing the old .cs file.
-   DO NOT replace `RomanceIQOnline.cs`, `story.json`, or any Supabase file.
-3. Keep the existing `.cs.meta` file and Unity project folder.
-4. Return to Unity and allow scripts to recompile. The five `CS0117` errors
-   referencing `SceneFlow` should disappear.
-5. Rebuild and test Stage 3->4 and Stage 4->5 after compilation.
+HOW TO READ THE LOGS
+  stage=13 event=prefetch_start
+      The client requested one possible stage-13 continuation in background.
+  stage=13 event=prefetch_ready elapsed_ms=... pending_polls=...
+      The backend returned HTTP 200 for the background request; it is ready.
+  stage=13 event=foreground_start prefetch_at_choice=ready|running|none|...
+      What the client knew about the selected path at the moment of selection.
+  stage=13 event=foreground_visible total_ms=... prefetch_at_choice=...
+      Total elapsed from entering foreground loading coroutine until rendering.
+  stage=13 event=prefetch_pending polls=... elapsed_ms=...
+      The server has returned 202 at least once; generation is not yet ready.
 
-If you've since customized your existing analytics class, do NOT replace
-it wholesale. Instead insert the `SceneFlow` method below inside the existing
-`RomanceIQAnalytics` class, directly after the `ChoiceMade` method.
+STAGE NUMBERS
+The diagnostic uses StageReached semantics: stage = completed choices + 1.
+The prefetch dispatch line names both the displayed stage and upcoming stage.
+No choice contents, path contents or story text are written to diagnostic logs.
 
-## Analytics schema
-`SceneFlow` is consent-gated and sends `romanceiq_scene_flow` with:
-- `stage`: integer
-- `phase`: string
-- `trace_id`: string
-- `duration_ms`: integer
-- `http_status`: integer
+INTERPRETATION
+ - prefetch_at_choice=ready, but foreground total_ms high:
+     The prefetch was successful; inspect foreground HTTP/polling, UI
+     transition, and server cache retrieval rather than generation.
+ - prefetch_at_choice=running or none:
+     The next scene was not observed ready when the player selected the choice.
+     Slowdown can be generation, request concurrency, or request errors.
+ - prefetch_ready takes a long time at 13/17/21:
+     Investigate server generator prompts/context, queued work, and model time.
+ - Repeated prefetch_failed or prefetch_timeout:
+     Check Edge Function logs, request limits and generation statuses.
 
-Register the event with those property types in Unity Analytics if you want
-the data to appear in dashboards. Schema registration is separate from fixing
-Unity's C# compile errors.
+LIMITATIONS
+ - This measures client-observed events. It cannot measure internal LLM
+   latency or verify the foreground HTTP response's cached=true without
+   a separate code change to VNLoadOnlineStory or matching Supabase logs.
+ - It does not remove the existing deliberate minimum loading delay.
+ - Prefetch still starts up to 3 requests per branching stage and can
+   increase AI API usage compared to generating only the chosen path.
+ - Not tested in the user's Unity editor (source file not attached).
 
-## Method-only alternative
-```csharp
-public static void SceneFlow(int stage, string phase, string traceId,
-    int durationMs, int httpStatus)
-{
-    if (!Allowed || !GetInstance().playing) return;
-    Send("romanceiq_scene_flow", new CustomEvent("romanceiq_scene_flow")
-    {
-        { "stage", stage },
-        { "phase", phase },
-        { "trace_id", traceId ?? "" },
-        { "duration_ms", Mathf.Max(0, durationMs) },
-        { "http_status", Mathf.Max(0, httpStatus) }
-    }, true);
-}
-```
-
-This is a source-consistency repair; no live Unity build was compiled in the
-working environment.
+ROLLBACK
+  Restore Assets/Scripts/RomanceIQ/RomanceIQOnline.cs from the
+  .before-diagnostics.bak file made by the installer script (or remove
+  the two diagnostic method calls you added manually).
+  Restore the old RomanceIQPrefetch.cs from the earlier test ZIP.

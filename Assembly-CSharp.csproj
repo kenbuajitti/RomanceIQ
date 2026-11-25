@@ -68,6 +68,7 @@
     <Compile Include="Assets\Scripts\TspGameController.cs" />
     <Compile Include="Assets\Scripts\TspRouteLine.cs" />
     <Compile Include="Assets\Scripts\RomanceIQ\RomanceIQPresentation.cs" />
+    <Compile Include="Assets\Scripts\RomanceIQ\RomanceIQPrefetch.cs" />
     <Compile Include="Assets\Scripts\NumberIQPuzzleData.cs" />
     <Compile Include="Assets\Scripts\NumberIQPuzzleLoader.cs" />
     <Compile Include="Assets\Scripts\RomanceIQ\RomanceIQDownArrowGraphic.cs" />
