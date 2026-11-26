@@ -1,0 +1,9 @@
+{
+  "patch": "V2 pinned illustration, independent scrolling text",
+  "version": "test-v1",
+  "source": "RomanceIQ_V2_Fullscreen_Illustrated_Patch_v1",
+  "changed_files": [
+    "Assets/Scripts/RomanceIQ/RomanceIQV2.cs"
+  ],
+  "sha256": "fdb1760bf91652d173b665383af8ade54dfc288c1fa99ef53c9aab9e207cf3ae"
+}

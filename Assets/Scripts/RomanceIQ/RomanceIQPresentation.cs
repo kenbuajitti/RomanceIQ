@@ -30,7 +30,7 @@ namespace RomanceIQ
             menuCover = CreateCover(menuRoot);
             menuStack = Panel("Menu buttons", menuRoot, new Color(.015f, .025f, .07f, .78f));
             menuDescription = Label(menuStack,
-                "Five days before the sirens. Two men. Your choices.", 25, Color.white, false);
+                "The Last First Night — a story shaped by your choices.", 25, Color.white, false);
             menuDescription.alignment = TextAlignmentOptions.Center;
             menuDescription.enableAutoSizing = true;
             menuDescription.fontSizeMin = 18;
@@ -39,7 +39,7 @@ namespace RomanceIQ
             MenuButton("HOW TO PLAY", ShowHelp);
             MenuButton("MEET THE CHARACTERS", ShowCast);
             MenuButton("ALL IQ GAMES", OpenAllGames);
-            MenuButton("GAMEPLAY ANALYTICS", ShowAnalyticsOptions);
+            MenuButton("PRIVACY", ShowV2Privacy);
 
             // This control remains available on both menu and reading screens.
             RectTransform soundRect = Panel("Sound off - click to enable", safeArea, Color.clear);
@@ -64,10 +64,13 @@ namespace RomanceIQ
             SetBounds(heading.rectTransform, new Vector2(0, 1), Vector2.one,
                 new Vector2(20, -66), new Vector2(-20, -20));
             var body = Label(helpCard,
-                "Click or tap the dialogue box to advance the text. Choices appear after the scene is read. There is no timer.\n\n" +
-                "You are Maya Chen, 25. You choose her actions; Noah and Eli have their own plans.\n\n" +
-                "PLAY opens an illustrated branching romance. Three prewritten decisions establish your story; later decisions continue online. Shared paths reuse saved story scenes, while your personal progress stays on this device. MEET THE CHARACTERS introduces the three leads.\n\n" +
-                "The bottom-left ‹ rereads text. At the start of a scene it returns to the previous question. Choose again to explore another path. Your progress saves automatically on this device. The online continuation requires a network connection. When the story concludes, you can rate it and copy your feedback to share.",
+                "Read each chapter by scrolling. Choices appear at major turning points, " +
+                "not after every short scene. There is no timer.\n\n" +
+                "You are Maya Chen. The choices affect her friendships, work, " +
+                "and relationships. Your place in the story saves on this device.\n\n" +
+                "This is a pre-release preview of the rewritten story. " +
+                "It currently ends at decision D2 because Chapter 6 continuations " +
+                "have not yet been released.",
                 24, Color.white, false);
             body.enableAutoSizing = true;
             body.fontSizeMin = 16;
@@ -198,52 +201,39 @@ namespace RomanceIQ
             speaker.transform.parent.name = audible ? "Sound on - click to mute" : "Sound off - click to enable";
         }
 
-        // Ask on the first PLAY of every visit, even when a visitor allowed
-        // analytics on a previous visit. Never prevent declining players from playing.
+        // The revised reader deliberately does not interrupt readers with a
+        // Unity Analytics consent prompt. See the nonintrusive Privacy page.
         void PlayWithConsentCheck()
         {
-            if (RomanceIQAnalytics.Choice < 0)
-                ShowAnalyticsOptions(true);
-            else
-                BeginVisualNovel();
+            if (v2EnablePreview) BeginV2();
+            else BeginVisualNovel(); // old flow remains available in the backup
         }
 
-        // This is also accessible at any time from the GAMEPLAY ANALYTICS menu.
-        void ShowAnalyticsOptions()
+        void ShowV2Privacy()
         {
-            ShowAnalyticsOptions(false);
-        }
-
-        void ShowAnalyticsOptions(bool playAfterChoice)
-        {
-            ClearPage("GAMEPLAY ANALYTICS");
+            ClearPage("PRIVACY");
             home.gameObject.SetActive(true);
-            bool undecided = RomanceIQAnalytics.Choice < 0;
-            Label(content, playAfterChoice ? "BEFORE YOUR STORY BEGINS" :
-                "GAMEPLAY ANALYTICS", 33, ink);
+            Label(content, "Gameplay statistics", 34, ink);
             Label(content,
-                "Help improve RomanceIQ by sharing basic gameplay events: game launches, " +
-                "story starts, decision numbers and choice IDs, progress, finishes, and deliberate exits. " +
-                "No story text, survey comments, or names are sent. " +
-                "Unity Analytics may process pseudonymous identifiers and device information. " +
-                "Your choice applies only to this visit. We'll ask again next time you open the game. " +
-                "You can change your choice using GAMEPLAY ANALYTICS in the menu. " +
-                "You can play either way.", 23, ink);
-            Label(content, "This visit: " + (RomanceIQAnalytics.Choice == 1 ? "ON" :
-                RomanceIQAnalytics.Choice == 0 ? "OFF" : "NOT SELECTED"), 25, teal);
-            MakeButton(content, playAfterChoice ? "ALLOW ANALYTICS & PLAY" :
-                "ALLOW GAMEPLAY ANALYTICS", () => {
-                RomanceIQAnalytics.SetPlayerChoice(true);
-                if (playAfterChoice) BeginVisualNovel(); else ShowMenu();
+                "The revised RomanceIQ can count total story starts, chapters " +
+                "completed and choices selected. The counters are aggregate " +
+                "totals, not a record of individual readers. No name, email " +
+                "or persistent analytics user ID is sent to the counters.", 23, ink);
+            Label(content,
+                "Your reading position is saved locally on this device. " +
+                "Supabase, itch.io and browser/network services may process " +
+                "technical request data independently. This preview does not " +
+                "send aggregate events while developer testing is enabled.", 23, ink);
+            bool optedOut = PlayerPrefs.GetInt("RomanceIQ.V2.AggregateOptOut", 0) == 1;
+            Label(content, optedOut ? "Optional counters: disabled on this device"
+                : "Optional counters: not opted out on this device", 22, teal);
+            MakeButton(content, optedOut ? "ALLOW OPTIONAL COUNTERS" :
+                "OPT OUT OF OPTIONAL COUNTERS", () => {
+                PlayerPrefs.SetInt("RomanceIQ.V2.AggregateOptOut", optedOut ? 0 : 1);
+                PlayerPrefs.Save();
+                ShowV2Privacy();
             });
-            MakeButton(content, playAfterChoice ? "PLAY WITHOUT ANALYTICS" :
-                undecided ? "DECLINE ANALYTICS" : "DECLINE / TURN OFF ANALYTICS", () => {
-                RomanceIQAnalytics.SetPlayerChoice(false);
-                if (playAfterChoice) BeginVisualNovel(); else ShowMenu();
-            });
-            MakeButton(content, "READ UNITY PRIVACY POLICY", () =>
-                Application.OpenURL("https://unity.com/legal/privacy-policy"));
-            MakeButton(content, "BACK WITHOUT CHANGING", ShowMenu);
+            MakeButton(content, "RETURN TO MENU", ShowMenu);
             FinishPage();
         }
 

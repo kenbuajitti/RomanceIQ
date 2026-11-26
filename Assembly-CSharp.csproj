@@ -73,6 +73,7 @@
     <Compile Include="Assets\Scripts\NumberIQPuzzleLoader.cs" />
     <Compile Include="Assets\Scripts\RomanceIQ\RomanceIQDownArrowGraphic.cs" />
     <Compile Include="Assets\Scripts\WordIQPuzzleData.cs" />
+    <Compile Include="Assets\Scripts\RomanceIQ\RomanceIQV2.cs" />
     <Compile Include="Assets\Scripts\TspPuzzleRenderer.cs" />
     <Compile Include="Assets\Scripts\TspPuzzleLoader.cs" />
     <Compile Include="Assets\Scripts\RomanceIQ\RomanceIQService.cs" />

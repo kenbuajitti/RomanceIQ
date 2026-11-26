@@ -43,7 +43,16 @@ namespace RomanceIQ
             {
                 Debug.LogError("RomanceIQ opening could not be read: " + ex.Message);
             }
-            if (setup == null || !setup.IsValid())
+            if (v2EnablePreview && (setup == null || !setup.IsValid()))
+            {
+                // The rewritten edition loads its chapters from Supabase;
+                // the original five-choice Opening.json is optional here.
+                setup = new StorySetup { title = "The Last First Night",
+                    premise = "A story about work, friendship and second chances.",
+                    openingTitle = "The Last First Night", opening = "Revised edition",
+                    cast = new CastMember[0], choices = new StoryChoice[0] };
+            }
+            if (setup == null || (!v2EnablePreview && !setup.IsValid()))
             {
                 home.gameObject.SetActive(false);
                 ClearPage("SETUP ERROR");
@@ -201,6 +210,9 @@ namespace RomanceIQ
 
         void ShowMenu()
         {
+            // Invalidate a pending v2 GET when a reader returns to the menu.
+            v2RequestSerial++;
+            v2RequestBusy = false;
             HideVNChapterTransition();
             CloseFixedReader();
             showingStory = false;

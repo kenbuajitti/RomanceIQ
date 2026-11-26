@@ -1,0 +1,41 @@
+{
+  "package": "RomanceIQ Unity V2 integration test build",
+  "story_version": "lfn-rewrite-2026-11-25-v1",
+  "files": [
+    {
+      "path": "Assets/Scripts/RomanceIQ/RomanceIQAnalytics.cs",
+      "bytes": 1151,
+      "sha256": "b2e6460b6e0130691286ccb9123b59521a47768b1a65e8aa1618182b9e01c64f"
+    },
+    {
+      "path": "Assets/Scripts/RomanceIQ/RomanceIQController.cs",
+      "bytes": 21650,
+      "sha256": "71aec3ab7135e7a53dcff61d5d9c5186d2ac9cb9c863facd74ab4c7480742b52"
+    },
+    {
+      "path": "Assets/Scripts/RomanceIQ/RomanceIQPresentation.cs",
+      "bytes": 12170,
+      "sha256": "ad0c52f8a1c0b58904740a1d7b3f85d6cce1eb1f94f73ce9ab8faf63de68f3bc"
+    },
+    {
+      "path": "Assets/Scripts/RomanceIQ/RomanceIQV2.cs",
+      "bytes": 18206,
+      "sha256": "1262e318c028e8adc6d31e1546918ba29d3696dfc7252631ea9c65ffd2ccd3da"
+    },
+    {
+      "path": "Docs/test_checklist.md",
+      "bytes": 1448,
+      "sha256": "94301b5f665bf1d2fd00a19e25a282990a0def00be9dd21580b5307bfcca6c11"
+    },
+    {
+      "path": "Docs/verify_no_test_counts.sql",
+      "bytes": 552,
+      "sha256": "59429e75930423c21eccabaa1ee4bb4912ce31d023db484256550bc28b713a9f"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6025,
+      "sha256": "325d4159e0709beca2dc862f6999564b7eb387cd22c8aa8dba629e60aa014e75"
+    }
+  ]
+}

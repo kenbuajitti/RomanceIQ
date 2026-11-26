@@ -1,55 +1,34 @@
-# RomanceIQ rewrite — Supabase backend starter (Phase 1)
+# RomanceIQ V2 — Fixed illustration, independently scrolling prose (test patch v1)
 
-**Status: files generated locally; NOT executed against Supabase; NOT wired into Unity.**
+This is a replacement for the **most recent V2 fullscreen + illustrated** reader script. It preserves the revised Supabase story, bookmarks, menu, FULLSCREEN control, pre-existing artwork, and the development-only/no-count settings. It changes **only** `RomanceIQV2.cs`.
 
-**Version:** `lfn-rewrite-2026-11-25-v1`. This distinct version isolates the revised story from the current RomanceIQ cache and statistics. It doesn't delete or modify the legacy `story_nodes` or original analytics tables.
+## Installation
 
-## Contents
+1. **Stop** Unity Play mode and save a backup of the currently working `RomanceIQV2.cs` (or create a Git commit).
+2. Extract this ZIP and copy `Assets/Scripts/RomanceIQ/RomanceIQV2.cs` to the same location in the Unity project, replacing the existing file. Do **not** add a second copy.
+3. Let Unity recompile. In the `RomanceIQController` Inspector leave `V2 Enable Preview`, `V2 Developer Test Mode`, `V2 Show Illustrations` checked, and `V2 Enable Aggregate Counting` **unchecked**.
+4. Press Unity Play, then click PLAY. If your test bookmark already exists, use RESUME READING or START A NEW STORY.
 
-- `sql/01_create_schema.sql`: additive tables, RLS, RPC; no destructive commands.
-- `sql/02_seed_content.sql`: exact reviewed Chapters 1–5, route memory, zero-initialized D1 counters and milestone counters.
-- `story/`: independently readable copied manuscripts; verify with `tests/validate_package.py`.
-- `supabase/functions/romanceiq-v2/index.ts`: backend read endpoint and aggregate-only event endpoint.
-- `unity/RomanceIQAggregateTracker.cs`: example Unity WebGL milestone reporter **separate from** your existing `RomanceIQAnalytics.cs` (does not disable it by itself).
-- `sql/03_inspect_counters.sql`: read-only SQL reporting queries.
-- `tests/validate_package.py`: integrity checks for story files and generated seed.
+## Expected behavior
 
-## Apply in order (review first; no access to your live project here)
+- **Top of the reading area**: a fixed illustration, showing your existing backgrounds and Maya/Noah/Eli portraits. About 36% of the available reader area on desktop, 27% on narrow/portrait displays, with a 260px maximum.
+- **Below the illustration**: all the chapter text scrolls inside the cream reading area; the picture no longer scrolls offscreen.
+- **Chapter 5**: the pinned illustration switches to Maya + Eli when the paragraph introducing him scrolls into view, then switches back if the reader scrolls above his introduction. No new art is needed.
+- **Decision pages and loading screens**: the artwork hides and the full-height reading area returns, so long choices are never crowded by a fixed picture.
+- **FULLSCREEN**: works as in the previous patch (maximizes the Game view in the Unity Editor; WebGL relies on the native HTML fullscreen button). The MENU button remains.
 
-1. Back up the Supabase project. Confirm that the new `ri2_*` table names do not conflict with existing app tables.
-2. In the Supabase SQL Editor run **01_create_schema.sql**, then **02_seed_content.sql**. The seed is idempotent and will not reset nonzero counters on subsequent runs.
-3. Verify `sql/03_inspect_counters.sql`: there should be **7 story nodes**, **3 D1 choice counters**, **8 milestone counters**, all counts zero.
-4. Copy `supabase/functions/romanceiq-v2/index.ts` into your Supabase project, and configure the environment variable `RI2_ALLOWED_ORIGINS` with comma-separated **exact** origins for your itch.io WebGL embed and local test builds (e.g., your actual itch.io CDN origin, not just the game page URL). Origin is about browser CORS, **not authentication or rate limiting**.
-5. Deploy the public Edge Function using the documented Supabase CLI command: `supabase functions deploy romanceiq-v2 --no-verify-jwt`. This endpoint is intentionally public so anonymous readers don't need accounts. Keep `SUPABASE_SERVICE_ROLE_KEY` or equivalent admin secrets **only in Edge Function environment**.
-6. Test anonymous GET with `https://PROJECT.supabase.co/functions/v1/romanceiq-v2?path=opening`, then `?path=D1/career_protect_time/chapter-4`. The JSON contains `story_text` as Markdown; rendering and chapter/choice navigation still need Unity wiring.
-7. Set up **two distinct builds**: a developer/test build with `enableCounters=false` and a production build with counters enabled. Only the production build should report real plays; disabling metrics in an editor/dev build does not identify you in a production WebGL build.
-8. Wire choice-selected events to **explicit user clicks**, and continuation events only after the corresponding passage is actually shown. Do not emit them for pre-generation, cache hits, opening previews, or resume.
-9. D2 alternative options are still editorially **provisional**, and there is no Chapter 6 yet. **Do not publish a D2 menu as live gameplay until its continuations exist.**
+## Boundaries
 
-## API contract
+- This patch does not change the original `romanceiq-story` function or any older V1 scripts.
+- It does not change database tables, content, security settings, counters, or saved V2 bookmarks.
+- Keep aggregate counting off during testing. D2 remains preview-only until Chapter 6 is implemented.
+- No new character art is provided: Claire does not appear in the existing Maya/Noah/Eli atlas.
 
-- `GET ?path=opening` returns Ch1–3. `GET ?path=D1/<stable_choice_id>/chapter-4` or `chapter-5` returns approved content and route memory; no events are counted by GET.
-- `POST {"kind":"milestone","metric_name":"d1_reached"}` increments the aggregate milestone counter.
-- `POST {"kind":"choice_selected","gate_id":"D1","choice_id":"career_protect_time"}` increments that D1 option.
-- `POST {"kind":"continued","gate_id":"D1","choice_id":"career_protect_time"}` increments continuation after display (never above selections).
+## Test checklist
 
-No stable player IDs, analytic cookies, event receipts, names, IPs, or individual histories are stored in the `ri2_*` tables. **Counts are event totals, not unique readers**. With this strict privacy choice, retry deduplication, bot resistance, and perfect conversion accounting aren't possible without additional state. Cloud request logs may still contain technical metadata; keep a privacy notice and review applicable consent/opt-out obligations before launch.
-
-### Story cache vs analytics
-
-The path's `content_origin` is `canonical`, `gpt6_authored`, or future `gpt6_generated`; `was_prepopulated` is separately true/false. These describe how content came to exist. Creation never increments the count. A new GPT-6 path will be inserted with `was_prepopulated=false` only after it is complete and validated. This package deliberately **does not yet implement live GPT-6 generation** or touch the previous Groq generator.
-
-### Technical limitations
-
-- The original Unity scripts that own choice display/navigation have not been supplied here in full, so no production callbacks are patched automatically.
-- The staging version must be independently tested before you swap your itch.io build. Existing saves and paths must not be silently migrated.
-- The public event endpoint needs hosting-level abuse protection/rate limits; merely checking `Origin` is not sufficient. The server validates seeded paths and choices but cannot tell a human click from a scripted request.
-- To preserve the strongest privacy guarantee, **we do not store an event-ID receipt**, so we don't retry failed event calls. This favors approximate rather than overstated precision.
-
-## Quick local validation
-
-In PowerShell, from the extracted package root:
-
-```powershell
-python tests/validate_package.py
-```
+1. Start Chapter 1 and scroll down through several pages. Confirm the illustration stays in the same place while prose moves.
+2. Click FULLSCREEN in the Unity Editor and confirm both art and text resize; click again to restore. (Or use Shift+Space over Game view.)
+3. Check Chapter 2 and Chapter 3. Confirm the bottom chapter transition buttons are reachable by scrolling.
+4. Make a D1 choice, check Chapters 4 and 5, and verify the pinned art changes when Eli is introduced in Chapter 5.
+5. Click MENU, then PLAY > RESUME; check your chapter bookmark is still retained.
+6. Check the Console for compile or runtime errors, particularly on WebGL. This patch has been statically inspected but **not compiled inside Unity**.
