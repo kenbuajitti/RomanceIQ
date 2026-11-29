@@ -42,8 +42,9 @@ namespace RomanceIQ
     internal sealed class RomanceV2Bookmark
     {
         public string version;
-        public int chapter = 1; // 1..5; 6 is the D2 preview
+        public int chapter = 1; // 1..6; Chapter 6 is a local editorial preview
         public string d1_choice_id = "";
+        public string d2_choice_id = ""; // Empty until the reader chooses D2
         public bool at_d1;
         public bool selection_attempted;
         public bool continuation_attempted;
@@ -63,6 +64,9 @@ namespace RomanceIQ
         const string V2Version = "lfn-rewrite-2026-11-25-v1";
         const string V2BookmarkPrefix = "RomanceIQ.V2.Bookmark.";
         const string V2OptOutKey = "RomanceIQ.V2.AggregateOptOut";
+        // IMPORTANT: this package includes unapproved local prose. Never send
+        // counters from any build that contains this editorial Chapter 6 preview.
+        const bool V2UnreleasedChapter6Preview = true;
         const int V2Started = 1;
         const int V2Chapter1 = 2;
         const int V2Chapter2 = 4;
@@ -86,48 +90,102 @@ namespace RomanceIQ
         // The release build must explicitly enable this switch before counters are live.
         bool V2MayCount
         {
-            get { return v2EnableAggregateCounting && !v2DeveloperTestMode &&
+            get { return !V2UnreleasedChapter6Preview && v2EnableAggregateCounting && !v2DeveloperTestMode &&
                 !Application.isEditor && !Debug.isDebugBuild &&
                 PlayerPrefs.GetInt(V2OptOutKey, 0) != 1; }
         }
 
-        // The old fixed visual-novel reader had a fullscreen control; the
-        // scrollable V2 reader uses the regular page header, so we add one there.
-        // Browsers need a native fullscreen gesture: the existing WebGL page
-        // provides that outside the Unity canvas, just as it did for V1.
+        // V2 keeps the MENU caption on one line in 9:16 portrait mode.
+        // The old MakeButton is designed for large story choices: its 18px
+        // horizontal padding would leave too little room for a toolbar caption.
+        // Give the V2 toolbar fixed, right-anchored button widths instead.
+        // WebGL uses the existing native HTML fullscreen control so its button
+        // can receive a trusted browser gesture; never show an inert Unity icon.
         Button v2FullscreenButton;
 
         void V2EnsureFullscreenButton()
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            // Keep the WebGL fullscreen control in the hosting page's HTML.
-            // Unity's delayed UI click is not a reliable browser user gesture.
-            return;
-#else
-            if (v2FullscreenButton != null || home == null) return;
+            if (home == null) return;
             RectTransform header = home.transform.parent as RectTransform;
             if (header == null) return;
 
-            // Split the existing right-hand header space into two buttons.
-            // No changes to V1 source files, and the V1 reader is untouched.
-            SetBounds(home.GetComponent<RectTransform>(),
-                new Vector2(.86f, .20f), new Vector2(1f, .80f),
-                Vector2.zero, new Vector2(-22f, 0f));
+            RectTransform menuRect = home.GetComponent<RectTransform>();
+            SetBounds(menuRect,
+                new Vector2(1f, .20f), new Vector2(1f, .80f),
+                new Vector2(-106f, 0f), new Vector2(-14f, 0f));
+            VerticalLayoutGroup menuLayout = home.GetComponent<VerticalLayoutGroup>();
+            if (menuLayout != null)
+            {
+                menuLayout.padding = new RectOffset(2, 2, 0, 0);
+                menuLayout.spacing = 0f;
+            }
+            TMP_Text menuText = home.GetComponentInChildren<TMP_Text>(true);
+            if (menuText != null)
+            {
+                menuText.text = "MENU";
+                menuText.alignment = TextAlignmentOptions.Center;
+                menuText.enableAutoSizing = true;
+                menuText.fontSize = 20f;
+                menuText.fontSizeMin = 14f;
+                menuText.fontSizeMax = 20f;
+            }
 
-            RectTransform rect = Panel("V2 FULLSCREEN", header, Color.white);
-            SetBounds(rect, new Vector2(.66f, .20f), new Vector2(.85f, .80f),
-                Vector2.zero, new Vector2(-8f, 0f));
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // The existing WebGL HTML fullscreen button handles fullscreen.
+            // Unity UI callbacks cannot reliably request browser fullscreen.
+            return;
+#else
+            if (v2FullscreenButton != null) return;
+            RectTransform rect = Panel("V2 fullscreen — expand icon", header, Color.white);
+            SetBounds(rect,
+                new Vector2(1f, .20f), new Vector2(1f, .80f),
+                new Vector2(-169f, 0f), new Vector2(-115f, 0f));
             v2FullscreenButton = rect.gameObject.AddComponent<Button>();
             v2FullscreenButton.targetGraphic = rect.GetComponent<Image>();
             v2FullscreenButton.onClick.AddListener(V2ToggleFullscreen);
 
-            TMP_Text caption = Label(rect, "FULLSCREEN", 20, Color.black, false);
-            Stretch(caption.rectTransform);
-            caption.alignment = TextAlignmentOptions.Center;
-            caption.enableAutoSizing = true;
-            caption.fontSizeMin = 11;
-            caption.fontSizeMax = 20;
+            // Draw the expand icon as eight ordinary UI Image bars. Unlike
+            // glyphs or custom MaskableGraphic meshes, standard Image rectangles
+            // render reliably with the project's existing Canvas setup.
+            V2CreateFullscreenIcon(rect);
 #endif
+        }
+
+        // Draw a standard four-corner maximize icon with built-in Unity Images.
+        // Each corner is two small dark bars on the white toolbar button.
+        // This avoids custom meshes, special font glyphs, sprites and imports.
+        void V2CreateFullscreenIcon(RectTransform parent)
+        {
+            const float extent = 14f;       // outer corner distance from button center
+            const float arm = 11f;          // length of each corner's L arms
+            const float thickness = 4f;    // readable even in a scaled 9:16 view
+            Color tint = new Color(.13f, .08f, .16f, 1f);
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                for (int sy = -1; sy <= 1; sy += 2)
+                {
+                    // Horizontal bar, reaching inward from each outside corner.
+                    V2FullscreenIconBar(parent,
+                        new Vector2(sx * (extent - arm * .5f), sy * extent),
+                        new Vector2(arm, thickness), tint);
+                    // Vertical bar, reaching inward from the same corner.
+                    V2FullscreenIconBar(parent,
+                        new Vector2(sx * extent, sy * (extent - arm * .5f)),
+                        new Vector2(thickness, arm), tint);
+                }
+            }
+        }
+
+        RectTransform V2FullscreenIconBar(Transform parent, Vector2 center,
+            Vector2 size, Color tint)
+        {
+            RectTransform bar = Panel("Fullscreen icon stroke", parent, tint);
+            bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(.5f, .5f);
+            bar.anchoredPosition = center;
+            bar.sizeDelta = size;
+            var image = bar.GetComponent<Image>();
+            if (image != null) image.raycastTarget = false;
+            return bar;
         }
 
         void V2ToggleFullscreen()
@@ -162,7 +220,9 @@ namespace RomanceIQ
             catch { /* Invalid local bookmarks start a fresh run. */ }
 
             if (saved == null || saved.version != V2Version || saved.chapter < 1 || saved.chapter > 6 ||
-                (saved.chapter >= 4 && !V2IsValidD1(saved.d1_choice_id)))
+                (saved.chapter >= 4 && !V2IsValidD1(saved.d1_choice_id)) ||
+                (saved != null && !string.IsNullOrEmpty(saved.d2_choice_id) &&
+                 !V2IsValidD2(saved.d2_choice_id)))
             {
                 V2StartNew();
                 return;
@@ -174,7 +234,9 @@ namespace RomanceIQ
             home.gameObject.SetActive(true);
             Label(content, "Your story is saved on this device.", 31, ink);
             Label(content, saved.at_d1 ? "You are at the first important decision." :
-                saved.chapter == 6 ? "You have reached decision D2." :
+                saved.chapter == 6 ? (string.IsNullOrEmpty(saved.d2_choice_id) ?
+                    "You have reached decision D2." :
+                    "Continue your Chapter 6 editorial preview.") :
                 "Continue from Chapter " + saved.chapter + ".", 24, ink);
             MakeButton(content, "RESUME READING", V2ShowCurrent);
             MakeButton(content, "START A NEW STORY", V2StartNew);
@@ -202,11 +264,24 @@ namespace RomanceIQ
                 id == "claire_work_together";
         }
 
+        static bool V2IsValidD2(string id)
+        {
+            return id == "canon_cautious_eli_collaboration" ||
+                id == "independent_projects_first" || id == "focus_on_marquee_people";
+        }
+
         void V2ShowCurrent()
         {
             if (v2Bookmark == null) { V2StartNew(); return; }
             if (v2Bookmark.at_d1) { V2ShowD1(); return; }
-            if (v2Bookmark.chapter == 6) { V2ShowD2(); return; }
+            if (v2Bookmark.chapter == 6)
+            {
+                if (v2DeveloperTestMode && V2IsValidD2(v2Bookmark.d2_choice_id))
+                    V2ShowLocalChapter6();
+                else
+                    V2ShowD2();
+                return;
+            }
             if (v2Bookmark.chapter <= 3 && !string.IsNullOrEmpty(v2OpeningText))
             {
                 V2ShowChapter(V2OpeningChapter(v2OpeningText, v2Bookmark.chapter), v2Bookmark.chapter);
@@ -459,6 +534,29 @@ namespace RomanceIQ
                 if (v2Bookmark != null && v2Bookmark.d1_choice_id == "canon_help_with_boundaries")
                     castIndices = new[] { 0, 1 };
             }
+            else if (chapter == 6)
+            {
+                // Use existing approved art. The portrait atlas contains Maya,
+                // Noah and Eli, but not Claire. Do not show Noah as Claire.
+                if (v2Bookmark != null &&
+                    v2Bookmark.d2_choice_id == "canon_cautious_eli_collaboration")
+                {
+                    backdrop = "StreetNight";
+                    castIndices = new[] { 0, 2 }; // Maya and Eli
+                    focus = 0;
+                }
+                else if (v2Bookmark != null &&
+                    v2Bookmark.d1_choice_id == "canon_help_with_boundaries")
+                {
+                    backdrop = "Lobby";
+                    castIndices = new[] { 0, 1 };
+                }
+                else
+                {
+                    backdrop = "LobbyMorning";
+                    castIndices = new[] { 0 }; // Maya only
+                }
+            }
             V2InsertIllustration(backdrop, castIndices, focus);
         }
 
@@ -526,11 +624,14 @@ namespace RomanceIQ
         {
             if (string.IsNullOrWhiteSpace(raw)) { V2Error("Chapter text is empty."); return; }
             V2ResetPinnedArtwork();
-            ClearPage("THE LAST FIRST NIGHT  |  CHAPTER " + chapter + " OF 5");
+            ClearPage("THE LAST FIRST NIGHT  |  CHAPTER " + chapter + " OF 6");
             home.gameObject.SetActive(true);
             v2PinnedChapter = chapter;
             V2ChapterIllustration(chapter);
             Label(content, "THE LAST FIRST NIGHT", 19, teal);
+            if (chapter == 6)
+                Label(content, "EDITORIAL TEST — Chapter 6 is loaded from local Unity files, " +
+                    "not published in Supabase. Statistics are disabled.", 18, teal);
             string[] paragraphs = raw.Replace("\r", "").Split(
                 new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
             for (int index = 0; index < paragraphs.Length; index++)
@@ -551,7 +652,9 @@ namespace RomanceIQ
                 if (eliIntroduction) v2EliTrigger = t.rectTransform;
             }
             string button = chapter == 3 ? "CONTINUE TO YOUR FIRST DECISION" :
-                chapter == 5 ? "CONTINUE TO DECISION D2" : "CONTINUE TO CHAPTER " + (chapter + 1);
+                chapter == 5 ? "CONTINUE TO DECISION D2" :
+                chapter == 6 ? "FINISH CHAPTER 6 PREVIEW" :
+                "CONTINUE TO CHAPTER " + (chapter + 1);
             MakeButton(content, button, V2FinishedChapter);
             Label(content, "Your reading progress is saved locally. Use MENU to leave and resume later.",
                 18, teal);
@@ -562,8 +665,14 @@ namespace RomanceIQ
 
         void V2FinishedChapter()
         {
-            if (v2Bookmark == null || v2Bookmark.chapter < 1 || v2Bookmark.chapter > 5) return;
+            if (v2Bookmark == null || v2Bookmark.chapter < 1 || v2Bookmark.chapter > 6) return;
             int chapter = v2Bookmark.chapter;
+            if (chapter == 6)
+            {
+                // Chapter 7 is not ready: stop at a clear editorial boundary.
+                V2ShowChapter6End();
+                return;
+            }
             if (chapter == 1) V2Milestone(V2Chapter1, "chapter_1_completed");
             if (chapter == 2) V2Milestone(V2Chapter2, "chapter_2_completed");
             if (chapter == 3) V2Milestone(V2Chapter3, "chapter_3_completed");
@@ -644,21 +753,129 @@ namespace RomanceIQ
             if (v2Bookmark != null && v2Bookmark.chapter == 4) V2ShowCurrent();
         }
 
+        // Editorial-only continuation: no Chap 6 prose is requested from
+        // Supabase; the nine draft manuscripts live in Unity Resources.
+        static string V2Chapter6AssetName(string d1, string d2)
+        {
+            string route;
+            if (d1 == "canon_help_with_boundaries") route = "noah";
+            else if (d1 == "career_protect_time") route = "career";
+            else if (d1 == "claire_work_together") route = "claire";
+            else return null;
+
+            string direction;
+            if (d2 == "canon_cautious_eli_collaboration") direction = "explore_eli";
+            else if (d2 == "independent_projects_first") direction = "independent";
+            else if (d2 == "focus_on_marquee_people") direction = "marquee_people";
+            else return null;
+            return route + "__" + direction;
+        }
+
         void V2ShowD2()
         {
             V2ResetPinnedArtwork();
+            // The test package suppresses all network counters, including this event.
             V2Milestone(V2D2Reached, "d2_reached");
-            ClearPage("THE LAST FIRST NIGHT  |  DECISION D2 (PREVIEW)");
+            ClearPage("THE LAST FIRST NIGHT  |  DECISION D2 (EDITORIAL TEST)");
             home.gameObject.SetActive(true);
-            Label(content, "Maya must decide how to respond to Eli.", 33, ink);
-            Label(content, "You've reached the end of this preview. The following options " +
-                "are editorial proposals; Chapter 6 has not yet been published. " +
-                "No D2 choice can be selected or counted yet.", 24, ink);
-            Label(content, "Explore Eli's documentary, but ask for funding and editorial control first.", 24, teal);
-            Label(content, "Prioritize Maya's independent projects and decline Eli's invitation for now.", 24, teal);
-            Label(content, "Work directly with The Marquee's people rather than join Eli's film.", 24, teal);
+            Label(content, "How should Maya respond to Eli?", 33, ink);
+            Label(content, "Each option leads to a different Chapter 6 based on " +
+                "your earlier decision. These are local editorial drafts, " +
+                "not yet released to Supabase.", 23, ink);
+            if (!v2DeveloperTestMode)
+            {
+                Label(content, "Enable V2 Developer Test Mode in the Inspector to " +
+                    "explore these unpublished chapters.", 22, teal);
+                MakeButton(content, "RETURN TO MENU", ShowMenu);
+                FinishPage();
+                return;
+            }
+            var options = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("canon_cautious_eli_collaboration",
+                    "Explore Eli's documentary, but ask about funding and editorial control first."),
+                new KeyValuePair<string, string>("independent_projects_first",
+                    "Prioritize Maya's own design work and decline Eli's invitation for now."),
+                new KeyValuePair<string, string>("focus_on_marquee_people",
+                    "Work directly with The Marquee's people rather than join Eli's film.")
+            };
+            // Match D1: shuffle presentation, but preserve stable semantic IDs.
+            for (int i = options.Count - 1; i > 0; --i)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                var temp = options[i]; options[i] = options[j]; options[j] = temp;
+            }
+            foreach (var option in options)
+            {
+                string id = option.Key;
+                MakeButton(content, option.Value, () => V2ChooseD2(id));
+            }
             MakeButton(content, "RETURN TO MENU", ShowMenu);
-            MakeButton(content, "START A DIFFERENT STORY", V2StartNew);
+            FinishPage();
+        }
+
+        void V2ChooseD2(string id)
+        {
+            if (v2Bookmark == null || v2Bookmark.chapter != 6 ||
+                !v2DeveloperTestMode || !V2IsValidD1(v2Bookmark.d1_choice_id) ||
+                !V2IsValidD2(id)) return;
+            // This is a local bookmark only; no D2 counter, generation, or
+            // remote branch mutation occurs while drafts are under review.
+            v2Bookmark.d2_choice_id = id;
+            V2SaveBookmark();
+            V2ShowLocalChapter6();
+        }
+
+        void V2ShowLocalChapter6()
+        {
+            if (v2Bookmark == null || !v2DeveloperTestMode ||
+                v2Bookmark.chapter != 6) return;
+            string name = V2Chapter6AssetName(v2Bookmark.d1_choice_id,
+                v2Bookmark.d2_choice_id);
+            if (string.IsNullOrEmpty(name))
+            {
+                v2Bookmark.d2_choice_id = "";
+                V2SaveBookmark();
+                V2ShowD2();
+                return;
+            }
+            TextAsset asset = Resources.Load<TextAsset>("RomanceIQ/V2Chapter6Preview/" + name);
+            if (asset == null || string.IsNullOrWhiteSpace(asset.text))
+            {
+                V2ResetPinnedArtwork();
+                ClearPage("THE LAST FIRST NIGHT  |  CHAPTER 6 MISSING");
+                home.gameObject.SetActive(true);
+                Label(content, "Chapter 6 local text was not found: " + name, 24, ink);
+                Label(content, "Copy the nine .txt files from the patch into " +
+                    "Assets/Resources/RomanceIQ/V2Chapter6Preview/", 22, ink);
+                MakeButton(content, "RETRY", V2ShowLocalChapter6);
+                MakeButton(content, "CHOOSE A DIFFERENT D2 OPTION", V2ClearD2Choice);
+                FinishPage();
+                return;
+            }
+            V2ShowChapter(asset.text, 6);
+        }
+
+        void V2ClearD2Choice()
+        {
+            if (v2Bookmark == null || v2Bookmark.chapter != 6) return;
+            v2Bookmark.d2_choice_id = "";
+            V2SaveBookmark();
+            V2ShowD2();
+        }
+
+        void V2ShowChapter6End()
+        {
+            V2ResetPinnedArtwork();
+            ClearPage("THE LAST FIRST NIGHT  |  END OF CHAPTER 6 PREVIEW");
+            home.gameObject.SetActive(true);
+            Label(content, "You've reached the end of Chapter 6.", 32, ink);
+            Label(content, "Chapter 7 and decision D3 are not yet playable. " +
+                "The nine Chapter 6 branches are available for editorial review only; " +
+                "no game statistics were recorded.", 23, ink);
+            MakeButton(content, "RE-READ CHAPTER 6", V2ShowLocalChapter6);
+            MakeButton(content, "COMPARE ANOTHER D2 CHOICE", V2ClearD2Choice);
+            MakeButton(content, "RETURN TO MENU", ShowMenu);
             FinishPage();
         }
 
@@ -692,4 +909,5 @@ namespace RomanceIQ
             }
         }
     }
+
 }

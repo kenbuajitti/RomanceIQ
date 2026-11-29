@@ -164,6 +164,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   storyServerUrl: https://romanceiq-story-server.onrender.com/
+  vnSharedStoryUrl: https://vwrwgcqiixmqlzyuybbx.supabase.co/functions/v1/romanceiq-story
+  vnPrefetchNextScenes: 1
+  vnLogPrefetchDiagnostics: 1
+  v2EnablePreview: 1
+  v2Endpoint: https://vwrwgcqiixmqlzyuybbx.supabase.co/functions/v1/romanceiq-v2
+  v2DeveloperTestMode: 1
+  v2EnableAggregateCounting: 0
+  v2ShowIllustrations: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

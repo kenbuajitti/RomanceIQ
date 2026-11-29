@@ -1,0 +1,110 @@
+{
+  "story_id": "the-last-first-night",
+  "status": "EDITORIAL_PREVIEW_ONLY_NOT_DEPLOYED",
+  "current_supabase_version_for_reference": "lfn-rewrite-2026-11-25-v1",
+  "d1_routes": [
+    {
+      "id": "canon_help_with_boundaries",
+      "label": "Help Noah with the campaign"
+    },
+    {
+      "id": "career_protect_time",
+      "label": "Protect time for her design career"
+    },
+    {
+      "id": "claire_work_together",
+      "label": "Work with Claire independently"
+    }
+  ],
+  "d2_choices": [
+    {
+      "id": "canon_cautious_eli_collaboration",
+      "label": "Explore Eli’s documentary, but ask for funding and editorial control first.",
+      "editorial_status": "canonical"
+    },
+    {
+      "id": "independent_projects_first",
+      "label": "Prioritize Maya’s own design work and decline Eli’s invitation for now.",
+      "editorial_status": "proposed"
+    },
+    {
+      "id": "focus_on_marquee_people",
+      "label": "Work with The Marquee’s people directly rather than join Eli’s film.",
+      "editorial_status": "proposed"
+    }
+  ],
+  "branches": [
+    {
+      "d1_choice_id": "canon_help_with_boundaries",
+      "d2_choice_id": "canon_cautious_eli_collaboration",
+      "file": "chapters/noah__explore_eli.md",
+      "word_count": 676,
+      "sha256": "c2b7d8d98fa7b03f2257bb09ac3903632b8d618d0c39e8f47fe1134aa14c1fc0",
+      "origin": "canonical_v2_verbatim"
+    },
+    {
+      "d1_choice_id": "canon_help_with_boundaries",
+      "d2_choice_id": "independent_projects_first",
+      "file": "chapters/noah__independent.md",
+      "word_count": 723,
+      "sha256": "e84381140ec67bcac6e0c8cacec85e8f78b3b80d675ca651cfe0c472acbe6e4b",
+      "origin": "draft_for_editorial_review"
+    },
+    {
+      "d1_choice_id": "canon_help_with_boundaries",
+      "d2_choice_id": "focus_on_marquee_people",
+      "file": "chapters/noah__marquee_people.md",
+      "word_count": 739,
+      "sha256": "1c9e08096e959133fe5819c4e27a54c31858f070f5338e84f918eeb5b2619357",
+      "origin": "draft_for_editorial_review"
+    },
+    {
+      "d1_choice_id": "career_protect_time",
+      "d2_choice_id": "canon_cautious_eli_collaboration",
+      "file": "chapters/career__explore_eli.md",
+      "word_count": 778,
+      "sha256": "ece36f7dad02e33bbd468dd79efa5152ea53a49822893b29ba87cedce930dbd3",
+      "origin": "draft_for_editorial_review"
+    },
+    {
+      "d1_choice_id": "career_protect_time",
+      "d2_choice_id": "independent_projects_first",
+      "file": "chapters/career__independent.md",
+      "word_count": 691,
+      "sha256": "4e14a774eb9e476da5bfb8e23b11fced66da4ab8f69468d35934c09c2beece8f",
+      "origin": "draft_for_editorial_review"
+    },
+    {
+      "d1_choice_id": "career_protect_time",
+      "d2_choice_id": "focus_on_marquee_people",
+      "file": "chapters/career__marquee_people.md",
+      "word_count": 715,
+      "sha256": "94d8f1ebbce9e83e65d9a4d183bed0296812a054fb9ad16ac13827322d0de21b",
+      "origin": "draft_for_editorial_review"
+    },
+    {
+      "d1_choice_id": "claire_work_together",
+      "d2_choice_id": "canon_cautious_eli_collaboration",
+      "file": "chapters/claire__explore_eli.md",
+      "word_count": 790,
+      "sha256": "3fc908e5701371fb1978ab2ac8385aec5c9e346406a07a793561b7deb7d3f8f6",
+      "origin": "draft_for_editorial_review"
+    },
+    {
+      "d1_choice_id": "claire_work_together",
+      "d2_choice_id": "independent_projects_first",
+      "file": "chapters/claire__independent.md",
+      "word_count": 735,
+      "sha256": "85031661c820cf9742861357ba50047d0238055f4c2adeb658c4c095d3967235",
+      "origin": "draft_for_editorial_review"
+    },
+    {
+      "d1_choice_id": "claire_work_together",
+      "d2_choice_id": "focus_on_marquee_people",
+      "file": "chapters/claire__marquee_people.md",
+      "word_count": 773,
+      "sha256": "e495dd640918cd49ee7aa129ea49c356a463ffce7ef72cf43297286e4f31e169",
+      "origin": "draft_for_editorial_review"
+    }
+  ]
+}
